@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Sale\Domain\Entity\SaleLine" table="sale_lines">
+        <id name="id" type="integer" column="id">
+            <generator strategy="AUTO"/>
+        </id>
+
+        <field name="lineNumber" type="integer" column="line_number"/>
+        <field name="productSku" type="string" column="product_sku" length="50"/>
+        <field name="productName" type="string" column="product_name" length="255"/>
+        <field name="quantity" type="integer" column="quantity"/>
+        <field name="taxRate" type="float" column="tax_rate"/>
+
+        <embedded name="unitPriceHt" class="App\Shared\Domain\ValueObject\Money" column-prefix="unit_price_ht_"/>
+        <embedded name="totalHt" class="App\Shared\Domain\ValueObject\Money" column-prefix="total_ht_"/>
+        <embedded name="totalTtc" class="App\Shared\Domain\ValueObject\Money" column-prefix="total_ttc_"/>
+
+        <many-to-one field="sale" target-entity="App\Sale\Domain\Entity\Sale" inversed-by="lines">
+            <join-column name="sale_id" referenced-column-name="id" nullable="false"/>
+        </many-to-one>
+    </entity>
+
+</doctrine-mapping>

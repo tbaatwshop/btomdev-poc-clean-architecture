@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Sale\Domain\Entity\Sale" table="sales">
+        <id name="id" type="integer" column="id">
+            <generator strategy="AUTO"/>
+        </id>
+
+        <field name="receiptNumber" type="string" column="receipt_number" length="50" unique="true"/>
+        <field name="status" type="sale_status" column="status"/>
+        <field name="operatorCode" type="string" column="operator_code" length="20"/>
+        <field name="createdAt" type="datetime_immutable" column="created_at"/>
+        <field name="certifiedAt" type="datetime_immutable" column="certified_at" nullable="true"/>
+
+        <!-- Value Objects Money embedded -->
+        <embedded name="totalHt" class="App\Shared\Domain\ValueObject\Money" column-prefix="total_ht_"/>
+        <embedded name="totalTax" class="App\Shared\Domain\ValueObject\Money" column-prefix="total_tax_"/>
+        <embedded name="totalTtc" class="App\Shared\Domain\ValueObject\Money" column-prefix="total_ttc_"/>
+
+        <many-to-one field="store" target-entity="App\Sale\Domain\Entity\Store" inversed-by="sales">
+            <join-column name="store_id" referenced-column-name="id" nullable="false"/>
+        </many-to-one>
+
+        <one-to-many field="lines" target-entity="App\Sale\Domain\Entity\SaleLine" mapped-by="sale" orphan-removal="true">
+            <cascade>
+                <cascade-persist/>
+                <cascade-remove/>
+            </cascade>
+            <order-by>
+                <order-by-field name="lineNumber" direction="ASC"/>
+            </order-by>
+        </one-to-many>
+
+        <one-to-many field="payments" target-entity="App\Sale\Domain\Entity\Payment" mapped-by="sale" orphan-removal="true">
+            <cascade>
+                <cascade-persist/>
+                <cascade-remove/>
+            </cascade>
+        </one-to-many>
+    </entity>
+
+</doctrine-mapping>

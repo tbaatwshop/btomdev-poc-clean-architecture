@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Embeddable Address : intégré dans les entités via column-prefix -->
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <embeddable name="App\Shared\Domain\ValueObject\Address">
+        <field name="street" type="string" column="street" length="255"/>
+        <field name="postalCode" type="string" column="postal_code" length="20"/>
+        <field name="city" type="string" column="city" length="100"/>
+        <field name="country" type="string" column="country" length="2"/>
+    </embeddable>
+
+</doctrine-mapping>

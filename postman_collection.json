@@ -1,0 +1,560 @@
+{
+	"info": {
+		"_postman_id": "poc-clean-architecture-2026",
+		"name": "POC Clean Architecture - UniFy POS",
+		"description": "Collection Postman pour tester le POC Clean Architecture.\n\n## Workflow de test recommandé :\n1. Créer un magasin (Store)\n2. Créer une vente (Sale) - status: DRAFT\n3. Ajouter des lignes à la vente\n4. Finaliser la vente - status: PENDING_PAYMENT\n5. Ajouter un paiement\n6. Certifier la vente - status: CERTIFIED\n\n## Base URL\nPar défaut : http://localhost:8000",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8000",
+			"type": "string"
+		},
+		{
+			"key": "storeId",
+			"value": "1",
+			"type": "string"
+		},
+		{
+			"key": "saleId",
+			"value": "1",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Stores",
+			"description": "Endpoints pour la gestion des magasins",
+			"item": [
+				{
+					"name": "1. Create Store",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.collectionVariables.set('storeId', jsonData.data.id);",
+									"    pm.test('Store created successfully', function () {",
+									"        pm.expect(jsonData.data.id).to.be.a('number');",
+									"        pm.expect(jsonData.data.code).to.eql('MAG001');",
+									"    });",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"code\": \"MAG001\",\n    \"name\": \"Boutique Paris Centre\",\n    \"address\": {\n        \"street\": \"123 rue de Rivoli\",\n        \"postalCode\": \"75001\",\n        \"city\": \"Paris\",\n        \"country\": \"FR\"\n    }\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/stores",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "stores"]
+						},
+						"description": "Crée un nouveau magasin.\n\nLe magasin est créé avec le status `isActive: true` par défaut."
+					},
+					"response": []
+				},
+				{
+					"name": "2. List Stores",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/stores",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "stores"]
+						},
+						"description": "Liste tous les magasins."
+					},
+					"response": []
+				},
+				{
+					"name": "3. Get Store by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/stores/{{storeId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "stores", "{{storeId}}"]
+						},
+						"description": "Récupère un magasin par son ID."
+					},
+					"response": []
+				},
+				{
+					"name": "4. Update Store",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Boutique Paris Centre - Flagship\",\n    \"address\": {\n        \"street\": \"125 rue de Rivoli\",\n        \"postalCode\": \"75001\",\n        \"city\": \"Paris\",\n        \"country\": \"FR\"\n    }\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/stores/{{storeId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "stores", "{{storeId}}"]
+						},
+						"description": "Met à jour un magasin existant."
+					},
+					"response": []
+				},
+				{
+					"name": "5. Deactivate Store",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"isActive\": false\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/stores/{{storeId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "stores", "{{storeId}}"]
+						},
+						"description": "Désactive un magasin."
+					},
+					"response": []
+				},
+				{
+					"name": "6. Delete Store",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/stores/{{storeId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "stores", "{{storeId}}"]
+						},
+						"description": "Supprime un magasin.\n\n⚠️ Attention : ne pas exécuter si des ventes sont liées à ce magasin."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Sales - Workflow Complet",
+			"description": "Workflow complet d'une vente : création → lignes → finalisation → paiement → certification",
+			"item": [
+				{
+					"name": "1. Create Sale (DRAFT)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.collectionVariables.set('saleId', jsonData.data.id);",
+									"    pm.test('Sale created in DRAFT status', function () {",
+									"        pm.expect(jsonData.data.status).to.eql('draft');",
+									"    });",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"storeId\": {{storeId}},\n    \"operatorCode\": \"VEN001\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/sales",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "sales"]
+						},
+						"description": "Crée une nouvelle vente en status DRAFT.\n\nLe numéro de ticket est généré automatiquement."
+					},
+					"response": []
+				},
+				{
+					"name": "2. Add Line - T-Shirt",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productSku\": \"TSH001\",\n    \"productName\": \"T-Shirt Noir L\",\n    \"quantity\": 2,\n    \"unitPriceHt\": 25.00,\n    \"taxRate\": 20.00\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/sales/{{saleId}}/lines",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "sales", "{{saleId}}", "lines"]
+						},
+						"description": "Ajoute une ligne à la vente.\n\n- 2 T-Shirts à 25€ HT\n- TVA 20%\n- Total ligne : 60€ TTC"
+					},
+					"response": []
+				},
+				{
+					"name": "3. Add Line - Jean",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productSku\": \"JEA001\",\n    \"productName\": \"Jean Slim Bleu\",\n    \"quantity\": 1,\n    \"unitPriceHt\": 49.17,\n    \"taxRate\": 20.00\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/sales/{{saleId}}/lines",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "sales", "{{saleId}}", "lines"]
+						},
+						"description": "Ajoute une deuxième ligne.\n\n- 1 Jean à 49.17€ HT\n- TVA 20%\n- Total ligne : 59€ TTC"
+					},
+					"response": []
+				},
+				{
+					"name": "4. Get Sale (verify totals)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"pm.test('Sale has 2 lines', function () {",
+									"    pm.expect(jsonData.data.lines.length).to.eql(2);",
+									"});",
+									"pm.test('Total TTC is correct', function () {",
+									"    // 60 + 59 = 119€",
+									"    pm.expect(jsonData.data.totalTtc).to.be.closeTo(119, 1);",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/sales/{{saleId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "sales", "{{saleId}}"]
+						},
+						"description": "Vérifie que les totaux sont corrects après ajout des lignes."
+					},
+					"response": []
+				},
+				{
+					"name": "5. Finalize Sale (→ PENDING_PAYMENT)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"pm.test('Sale is now PENDING_PAYMENT', function () {",
+									"    pm.expect(jsonData.data.status).to.eql('pending_payment');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/sales/{{saleId}}/finalize",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "sales", "{{saleId}}", "finalize"]
+						},
+						"description": "Finalise la vente.\n\nAprès cette étape :\n- Status : PENDING_PAYMENT\n- Les lignes ne peuvent plus être modifiées"
+					},
+					"response": []
+				},
+				{
+					"name": "6. Add Payment - Card (partial)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"method\": \"card\",\n    \"amount\": 100.00,\n    \"reference\": \"TXN-2026020300001\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/sales/{{saleId}}/payments",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "sales", "{{saleId}}", "payments"]
+						},
+						"description": "Ajoute un paiement partiel par carte.\n\n- Montant : 100€\n- Reste à payer : ~19€"
+					},
+					"response": []
+				},
+				{
+					"name": "7. Add Payment - Cash (remaining)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"pm.test('Sale is fully paid', function () {",
+									"    pm.expect(jsonData.data.isFullyPaid).to.be.true;",
+									"});",
+									"pm.test('Status changed to PENDING_CERTIFICATION', function () {",
+									"    pm.expect(jsonData.data.status).to.eql('pending_certification');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"method\": \"cash\",\n    \"amount\": 19.00\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/sales/{{saleId}}/payments",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "sales", "{{saleId}}", "payments"]
+						},
+						"description": "Ajoute le paiement restant en espèces.\n\nAprès ce paiement :\n- isFullyPaid: true\n- Status : PENDING_CERTIFICATION"
+					},
+					"response": []
+				},
+				{
+					"name": "8. Certify Sale (→ CERTIFIED)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"pm.test('Sale is CERTIFIED', function () {",
+									"    pm.expect(jsonData.data.status).to.eql('certified');",
+									"});",
+									"pm.test('certifiedAt is set', function () {",
+									"    pm.expect(jsonData.data.certifiedAt).to.not.be.null;",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/sales/{{saleId}}/certify",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "sales", "{{saleId}}", "certify"]
+						},
+						"description": "Certifie la vente (enregistrement fiscal).\n\nAprès certification :\n- Status : CERTIFIED\n- certifiedAt : date/heure de certification\n- La vente est immuable"
+					},
+					"response": []
+				},
+				{
+					"name": "9. Final - Get Certified Sale",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/sales/{{saleId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "sales", "{{saleId}}"]
+						},
+						"description": "Récupère la vente certifiée avec tous les détails."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Sales - Error Cases",
+			"description": "Tests des cas d'erreur et règles métier",
+			"item": [
+				{
+					"name": "Error - Add line to finalized sale",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Should return 400 Bad Request', function () {",
+									"    pm.expect(pm.response.code).to.eql(400);",
+									"});",
+									"pm.test('Error message mentions DRAFT status', function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.error).to.include('DRAFT');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"productSku\": \"NEW001\",\n    \"productName\": \"New Product\",\n    \"quantity\": 1,\n    \"unitPriceHt\": 10.00,\n    \"taxRate\": 20.00\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/sales/{{saleId}}/lines",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "sales", "{{saleId}}", "lines"]
+						},
+						"description": "Tente d'ajouter une ligne à une vente déjà finalisée.\n\nDoit retourner une erreur 400."
+					},
+					"response": []
+				},
+				{
+					"name": "Error - Cancel certified sale",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Should return 400 Bad Request', function () {",
+									"    pm.expect(pm.response.code).to.eql(400);",
+									"});",
+									"pm.test('Error message mentions certified', function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.error.toLowerCase()).to.include('certified');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/sales/{{saleId}}/cancel",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "sales", "{{saleId}}", "cancel"]
+						},
+						"description": "Tente d'annuler une vente déjà certifiée.\n\nDoit retourner une erreur 400 (exigence légale)."
+					},
+					"response": []
+				},
+				{
+					"name": "Error - Finalize empty sale",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// This test requires creating a new empty sale first",
+									"// Run 'Create Sale (DRAFT)' first, note the ID, then run this"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Should return 400 Bad Request', function () {",
+									"    pm.expect(pm.response.code).to.eql(400);",
+									"});",
+									"pm.test('Error message mentions empty', function () {",
+									"    var jsonData = pm.response.json();",
+									"    pm.expect(jsonData.error.toLowerCase()).to.include('no lines');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/sales/{{saleId}}/finalize",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "sales", "{{saleId}}", "finalize"]
+						},
+						"description": "Tente de finaliser une vente sans lignes.\n\n⚠️ Créez d'abord une nouvelle vente DRAFT vide pour ce test."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Sales - List & Query",
+			"description": "Endpoints de consultation",
+			"item": [
+				{
+					"name": "List All Sales",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/sales",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "sales"]
+						},
+						"description": "Liste toutes les ventes."
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}

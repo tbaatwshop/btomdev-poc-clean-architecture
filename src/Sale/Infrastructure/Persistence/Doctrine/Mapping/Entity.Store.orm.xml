@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Sale\Domain\Entity\Store" table="stores">
+        <id name="id" type="integer" column="id">
+            <generator strategy="AUTO"/>
+        </id>
+
+        <field name="code" type="string" column="code" length="20" unique="true"/>
+        <field name="name" type="string" column="name" length="100"/>
+        <field name="isActive" type="boolean" column="is_active"/>
+        <field name="createdAt" type="datetime_immutable" column="created_at"/>
+
+        <embedded name="address" class="App\Shared\Domain\ValueObject\Address" column-prefix="address_"/>
+
+        <one-to-many field="sales" target-entity="App\Sale\Domain\Entity\Sale" mapped-by="store"/>
+    </entity>
+
+</doctrine-mapping>

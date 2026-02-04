@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                                      https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="App\Sale\Domain\Entity\Payment" table="payments">
+        <id name="id" type="integer" column="id">
+            <generator strategy="AUTO"/>
+        </id>
+
+        <field name="method" type="payment_method" column="method"/>
+        <field name="reference" type="string" column="reference" length="100" nullable="true"/>
+        <field name="paidAt" type="datetime_immutable" column="paid_at"/>
+
+        <embedded name="amount" class="App\Shared\Domain\ValueObject\Money" column-prefix="amount_"/>
+
+        <many-to-one field="sale" target-entity="App\Sale\Domain\Entity\Sale" inversed-by="payments">
+            <join-column name="sale_id" referenced-column-name="id" nullable="false"/>
+        </many-to-one>
+    </entity>
+
+</doctrine-mapping>
